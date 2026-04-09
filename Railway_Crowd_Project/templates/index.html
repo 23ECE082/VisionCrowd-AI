@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AlertCrowd Hub</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background: url("https://images.unsplash.com/photo-1504439468489-c8920d796a29")
+                        no-repeat center center fixed;
+            background-size: cover;
+            color: white;
+            text-align: center;
+        }
+
+        .overlay {
+            background: rgba(0, 0, 0, 0.75);
+            min-height: 100vh;
+            padding: 30px;
+        }
+
+        h1 {
+            font-size: 36px;
+            letter-spacing: 2px;
+            margin-bottom: 40px;
+        }
+
+        .card-container {
+            display: flex;
+            justify-content: center;
+            gap: 50px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 40px;
+            border-radius: 20px;
+            width: 250px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            transition: 0.3s;
+        }
+
+        .card:hover {
+            transform: scale(1.05);
+        }
+
+        .value {
+            font-size: 48px;
+            font-weight: bold;
+        }
+
+        .safe { color: #00ff88; }
+        .warning { color: #ffcc00; }
+        .critical { color: #ff3333; }
+
+        button {
+            padding: 12px 25px;
+            margin-top: 40px;
+            border-radius: 10px;
+            border: none;
+            font-size: 16px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<div class="overlay">
+
+<h1>🚉 AlertCrowd Hub</h1>
+
+<div class="card-container">
+
+    <div class="card">
+        <h2>👥 People Count</h2>
+        <div id="people" class="value">0</div>
+    </div>
+
+    <div class="card">
+        <h2>🚨 Safety Status</h2>
+        <div id="status" class="value safe">SAFE</div>
+    </div>
+
+</div>
+
+<audio id="alertAudio" src="/alert_sound.mp3"></audio>
+
+<button onclick="enableSound()">Enable Alert Sound</button>
+
+</div>
+
+<script>
+let audio = document.getElementById("alertAudio");
+let alertPlaying = false;
+let soundEnabled = false;
+
+function enableSound(){
+    soundEnabled = true;
+    alert("Alert Sound Activated!");
+}
+
+function updateData(){
+    fetch('/data')
+    .then(res => res.json())
+    .then(data => {
+
+        document.getElementById("people").innerText = data.people;
+
+        let statusElement = document.getElementById("status");
+        statusElement.innerText = data.status;
+
+        statusElement.classList.remove("safe","warning","critical");
+
+        if(data.status === "SAFE"){
+            statusElement.classList.add("safe");
+        }
+        else if(data.status === "WARNING"){
+            statusElement.classList.add("warning");
+        }
+        else if(data.status === "CRITICAL"){
+            statusElement.classList.add("critical");
+
+            if(soundEnabled && !alertPlaying){
+                audio.play();
+                alertPlaying = true;
+            }
+        }
+
+        if(data.status !== "CRITICAL"){
+            audio.pause();
+            audio.currentTime = 0;
+            alertPlaying = false;
+        }
+    });
+}
+
+setInterval(updateData,1000);
+</script>
+
+</body>
+</html>
